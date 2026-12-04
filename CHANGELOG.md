@@ -1,5 +1,11 @@
 # hop
 
+## 0.5.0
+
+### Minor Changes
+
+- eb4b45a: Added ⌘⌫ to the palette: press it on an app, then Enter, to ignore that app without opening Settings.
+
 ## 0.4.0
 
 ### Minor Changes
