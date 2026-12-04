@@ -130,7 +130,7 @@ test("⌘⌫ arms the selected app for the ignore list instead of clearing the l
   const ignore = ev("Backspace", false, 0, true);
   paletteKey(ignore, a);
   expect(ignore.preventDefault).toHaveBeenCalled();
-  expect(sent(a, "ignore")).toEqual([{ type: "ignore" }]);
+  expect(sent(a, "ignore")).toEqual([{ type: "ignore", repeat: false }]);
   expect(sent(a, "key")).toEqual([]); // the "key" disarm would race the arm it sends
   const plain = ev("Backspace");
   paletteKey(plain, a);

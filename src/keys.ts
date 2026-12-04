@@ -34,7 +34,7 @@ export function paletteKey(e: Key, a: Actions) {
   } else if (ignore) {
     // ⌘⌫ arms the selected app for the ignore list; it no longer clears the search line (⌥⌫ still deletes a word)
     e.preventDefault();
-    a.send({ type: "ignore" });
+    a.send({ type: "ignore", repeat: e.repeat });
   } else if (e.metaKey && !e.shiftKey && /^Digit[1-9]$/.test(e.code)) {
     // `code`, not `key`: on AZERTY the digit row types symbols unless ⇧ is held. ⌘⇧3/4/5 are macOS screenshots, so ⇧ is not ours
     e.preventDefault();

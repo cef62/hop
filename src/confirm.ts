@@ -20,8 +20,8 @@ export type Event =
   /** ⌘N (`repeat`: a held key's auto-repeat, which does nothing), or a click on a row */
   | { type: "nth"; i: number; repeat?: boolean }
   | { type: "click"; i: number }
-  /** ⌘⌫: arms the selected app for the ignore list */
-  | { type: "ignore" }
+  /** ⌘⌫: arms the selected app for the ignore list (`repeat`: a held key's auto-repeat, which never arms) */
+  | { type: "ignore"; repeat?: boolean }
   /** any other key, a pointer down, a new query, the palette hidden */
   | { type: "key" | "pointer" | "query" | "hidden" };
 
@@ -82,6 +82,8 @@ export function step(s: State, ev: Event, row: (i: number) => Row, q: string): O
       return ev.type === "nth" && ev.repeat ? { armed: null, sel: s.sel, run: null } : act(ev.i, null, true);
     case "ignore": {
       // only an app can be ignored: a section or a command is not on the ignore list's terms
+      // a held ⌘⌫ arms once: a rescan under the held key must not arm the app that took the row
+      if (ev.repeat) return { armed: s.armed?.ignore && live(s, row, q) ? s.armed : null, sel: s.sel, run: null };
       const r = row(s.sel);
       return r && !isLead(r) && r.kind === "app" ? { armed: { id: r.id, q, ignore: true }, sel: s.sel, run: null } : { armed: null, sel: s.sel, run: null };
     }

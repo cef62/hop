@@ -215,6 +215,11 @@ test("⌘⌫ arms only an app; the second plain Enter ignores it and launches no
   expect(alive({ armed: ignoring, sel: 3 }, row)).toBe(app.id);
   // it stays armed: an extra Enter before the app leaves the list only ignores it again, never launches it
   expect(go({ armed: ignoring, sel: 3 }, enter, row)).toEqual({ armed: ignoring, sel: 3, run: null, ignore: 3 });
+  // a held ⌘⌫ keeps its arm, but never arms the app a rescan put under it
+  expect(go({ armed: ignoring, sel: 3 }, { type: "ignore", repeat: true }, row)).toEqual({ armed: ignoring, sel: 3, run: null });
+  const mail: Item = { ...app, id: "/Applications/Mail.app", name: "Mail" };
+  expect(go({ armed: ignoring, sel: 3 }, { type: "ignore", repeat: true }, (i) => [answer, restart, lock, mail][i])).toEqual({ armed: null, sel: 3, run: null });
+  expect(go(idle(3), { type: "ignore", repeat: true }, row)).toEqual({ armed: null, sel: 3, run: null });
   // the answer, a command (even an armed one), past the end: nothing to ignore, and it disarms
   for (const s of [idle(0), idle(2), armedAt1, idle(9)]) expect(go(s, { type: "ignore" }, row)).toEqual({ armed: null, sel: s.sel, run: null });
 });
