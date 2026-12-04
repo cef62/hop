@@ -35,7 +35,8 @@ export function SettingsPage({ initial = null }: { initial?: View | null }) {
     latest.current = v;
     setView(v);
   };
-  const reload = () => invoke<View>("get_settings").then(show);
+  // through the queue: a save queued after a reload builds its patch from the reloaded list, and replies land in order
+  const reload = () => queue(() => invoke<View>("get_settings")).then(show);
   /** `patch` reads the settings as the last save left them, not as this render saw them (two quick removals). */
   const save = (patch: (s: Settings) => Partial<Settings>) =>
     queue(() => invoke<View>("set_settings", { patch: patch(latest.current!.settings) })).then(
@@ -65,8 +66,11 @@ export function SettingsPage({ initial = null }: { initial?: View | null }) {
       .finally(() => (setChecking(false), reload()));
   };
 
+  // and again on focus: ⌘⌫ in the palette may have changed the ignore list while this window stayed open
   useEffect(() => {
     reload();
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
   }, []);
   // focus inside the page once it shows: with the focus on the web view itself, VoiceOver announces "HTML content"
   // and waits for VO-Shift-Down instead of reading the window

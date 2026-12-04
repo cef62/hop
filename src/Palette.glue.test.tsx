@@ -104,6 +104,44 @@ test("Enter runs the app with the folded pick key; ⌘Enter reveals", async () =
   expect(runs()[1]).toEqual(["run", { id: "/Applications/Safari.app", reveal: true, query: "saf" }]);
 });
 
+test("⌘⌫ then Enter ignores the selected app instead of opening it", async () => {
+  await mount();
+  await type("saf");
+  await down("Backspace", { metaKey: true });
+  expect(rows()[0]).toContain("Press Enter again to ignore Safari");
+  expect(host.querySelector(".status")!.textContent).toBe("Press Enter again to ignore Safari");
+  await down("Enter");
+  expect(called("ignore_app")).toEqual([["ignore_app", { path: "/Applications/Safari.app" }]]);
+  await down("Enter"); // before the rescan lands: ignores again, never launches it
+  expect(called("ignore_app")).toHaveLength(2);
+  expect(runs()).toEqual([]);
+  // the rescan drops it: the next Enter only disarms, then the new top row opens
+  await emit("apps-changed", { generation: 2, items: [...items.filter((i) => i.name !== "Safari"), app("Safari Tech")] });
+  await down("Enter");
+  expect(runs()).toEqual([]);
+  await down("Enter");
+  expect(runs()).toEqual([["run", { id: "/Applications/Safari Tech.app", reveal: false, query: "saf" }]]);
+  // a refused save shows its reason
+  bridge.replies.ignore_app = new Error("Could not save the settings");
+  await down("Backspace", { metaKey: true });
+  await down("Enter");
+  await settle();
+  expect(host.querySelector(".message")!.textContent).toContain("Could not save");
+});
+
+test("⌘⌫ on a command does nothing; any other key disarms an armed ignore", async () => {
+  await mount();
+  await type("restart");
+  await down("Backspace", { metaKey: true });
+  expect(rows()[0]).not.toContain("Press Enter again");
+  await type("saf");
+  await down("Backspace", { metaKey: true });
+  await down("ArrowDown");
+  await down("Enter");
+  expect(called("ignore_app")).toEqual([]);
+  expect(runs()).toEqual([["run", { id: "/Applications/Safari.app", reveal: false, query: "saf" }]]);
+});
+
 test("Enter on a calculator result copies it with the expression", async () => {
   await mount();
   await type("2+3");

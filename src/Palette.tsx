@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { calc } from "./calc";
 import { live, step, type Event, type State } from "./confirm";
-import { insertable, leads, open, rowAt, total, type Entry, type Lead, type Row } from "./leads";
+import { insertable, isLead, leads, open, rowAt, total, type Entry, type Lead, type Row } from "./leads";
 import { paletteKey, type Actions } from "./keys";
 import { move, pickKey, prepare, search, strong, type Frecency, type Item, type Picks } from "./rank";
 
@@ -23,6 +23,8 @@ type ViewProps = {
   sel: number;
   /** the command waiting for its second Enter */
   armed?: string | null;
+  /** the armed row is an app ⌘⌫ armed for the ignore list */
+  ignoring?: boolean;
   error: string;
   /** ⌘ is held: rows 1–9 show their ⌘N key in place of "↵ open" */
   cmd?: boolean;
@@ -46,19 +48,22 @@ export function command(i: number, lead: Lead[], rows: Item[], reveal: boolean, 
   return ["run", { id: r.id, reveal, query: pickKey(query) }];
 }
 
-/** The footer's keys for the selected row: only an app has a Finder location to reveal. */
-export const footer = (r: Row, armed: string | null | undefined, query = "") =>
+/** The prompt an armed item shows in place of its name: its own `confirm`, or the ignore prompt ⌘⌫ armed. */
+export const prompt = (a: Item, ignoring = false) => (ignoring ? `Press Enter again to ignore ${a.name}` : a.confirm);
+
+/** The footer's keys for the selected row: only an app has a Finder location to reveal and can be ignored. */
+export const footer = (r: Row, armed: string | null | undefined, query = "", ignoring = false) =>
   r?.kind === "result"
     ? "↵ copy · ⌘1–9 open · esc close"
     : r?.kind === "history"
       ? `↵ edit${insertable(query) ? " · ⌘↵ insert" : ""} · ⌘1–9 pick · esc close`
-      : r?.confirm && r.id === armed
+      : r && r.id === armed && (ignoring || r.confirm)
       ? "↵ confirm · esc close"
       : r?.kind === "command"
         ? "↵ run · ⌘1–9 open · esc close"
         : r && r.kind !== "app"
           ? "↵ open · ⌘1–9 open · esc close"
-          : "↵ open · ⌘↵ reveal in Finder · ⌘1–9 open · esc close";
+          : "↵ open · ⌘↵ reveal in Finder · ⌘⌫ ignore · ⌘1–9 open · esc close";
 
 /** Command glyphs (24×24 strokes), drawn in place of an app icon. */
 const GLYPHS: Record<string, React.ReactNode> = {
@@ -95,8 +100,9 @@ const GLYPHS: Record<string, React.ReactNode> = {
   ),
 };
 
-export function PaletteView({ style, query, rows, leads: lead = [], sel, armed, error, cmd, update, onQuery, onOpen, onUpdate, input, card, list }: ViewProps) {
-  const prompt = rows.find((a) => a.confirm && a.id === armed)?.confirm ?? "";
+export function PaletteView({ style, query, rows, leads: lead = [], sel, armed, ignoring = false, error, cmd, update, onQuery, onOpen, onUpdate, input, card, list }: ViewProps) {
+  const armedItem = rows.find((a) => a.id === armed);
+  const status = (armedItem && prompt(armedItem, ignoring)) ?? "";
   const off = lead.length;
   const count = total(rows, lead);
   const option = (i: number) => ({
@@ -173,10 +179,10 @@ export function PaletteView({ style, query, rows, leads: lead = [], sel, armed, 
             ),
           )}
           {rows.map((a, j) => {
-            const armedRow = a.confirm && a.id === armed;
+            const armedRow = a.id === armed ? prompt(a, ignoring) : undefined;
             return (
               // every section shares the System Settings path: the id is the only unique key
-              <li key={a.id} {...option(j + off)} aria-label={armedRow ? a.confirm : undefined}>
+              <li key={a.id} {...option(j + off)} aria-label={armedRow}>
                 {a.kind === "command" ? (
                   <span className="icon glyph" aria-hidden="true">
                     <svg viewBox="0 0 24 24">{GLYPHS[a.id]}</svg>
@@ -192,7 +198,7 @@ export function PaletteView({ style, query, rows, leads: lead = [], sel, armed, 
                     />
                   </span>
                 )}
-                <span className="name">{armedRow ? a.confirm : a.name}</span>
+                <span className="name">{armedRow ?? a.name}</span>
                 {a.kind === "pane" && <span className="tag">System Settings</span>}
                 {hint(j + off, armedRow ? "confirm" : a.kind === "command" ? "run" : "open")}
               </li>
@@ -202,11 +208,11 @@ export function PaletteView({ style, query, rows, leads: lead = [], sel, armed, 
       )}
       {/* present while empty, so VoiceOver announces the prompt when a command is armed */}
       <p className="status" role="status">
-        {prompt}
+        {status}
       </p>
       <div className="footer">
         <span className="keys" aria-hidden="true">
-          {footer(rowAt(sel, lead, rows), armed, query)}
+          {footer(rowAt(sel, lead, rows), armed, query, ignoring)}
         </span>
         {update && (
           // not a Tab stop (the input keeps the focus): ⌘U is its key
@@ -257,6 +263,11 @@ export function Palette() {
       setQuery(o.query); // a history row: edit the sum in place, the palette stays open
       setError("");
       caret.current = o.query !== query; // no change, no effect to consume the flag
+    }
+    if (o.ignore !== undefined) {
+      const r = row(o.ignore);
+      // the backend saves the list and rescans: the app leaves the rows with the apps-changed that follows
+      if (r && !isLead(r)) invoke("ignore_app", { path: r.id }).catch((e) => setError(String(e)));
     }
     const c = o.run === null ? null : command(o.run, lead, rows, ev.type === "enter" && ev.meta, query); // ⌘Enter reveals
     if (c) invoke(...c).catch((e) => setError(String(e)));
@@ -365,6 +376,7 @@ export function Palette() {
       leads={lead}
       sel={at}
       armed={live({ armed, sel: at }, row, query)}
+      ignoring={!!armed?.ignore}
       error={error}
       cmd={cmd}
       update={update}

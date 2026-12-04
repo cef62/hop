@@ -124,3 +124,22 @@ test("a held ⌘N carries repeat, so the reducer can ignore it", () => {
     { type: "nth", i: 0, repeat: true },
   ]);
 });
+
+test("⌘⌫ arms the selected app for the ignore list instead of clearing the line; a plain ⌫ deletes and disarms", () => {
+  const a = actions();
+  const ignore = ev("Backspace", false, 0, true);
+  paletteKey(ignore, a);
+  expect(ignore.preventDefault).toHaveBeenCalled();
+  expect(sent(a, "ignore")).toEqual([{ type: "ignore", repeat: false }]);
+  expect(sent(a, "key")).toEqual([]); // the "key" disarm would race the arm it sends
+  const plain = ev("Backspace");
+  paletteKey(plain, a);
+  expect(plain.preventDefault).not.toHaveBeenCalled();
+  expect(sent(a, "ignore")).toHaveLength(1);
+  paletteKey(ev("Backspace", true, 0, true), a); // composing: the IME's
+  // ⌘⇧⌫, ⌘⌥⌫, ⌃⌘⌫ are other chords
+  paletteKey(ev("Backspace", false, 0, true, "", true), a);
+  paletteKey({ ...ev("Backspace", false, 0, true), altKey: true }, a);
+  paletteKey({ ...ev("Backspace", false, 0, true), ctrlKey: true }, a);
+  expect(sent(a, "ignore")).toHaveLength(1);
+});
