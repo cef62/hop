@@ -67,7 +67,8 @@ export function step(s: State, ev: Event, row: (i: number) => Row, q: string): O
   switch (ev.type) {
     case "enter":
       // a held key acts once: the first press may have changed the query and the list under it, so a repeat only disarms
-      if (ev.repeat) return { armed: null, sel: s.sel, run: null };
+      // (a held Enter keeps an armed ignore: dropping it would let the next press launch the app just ignored)
+      if (ev.repeat) return { armed: s.armed?.ignore && live(s, row, q) ? s.armed : null, sel: s.sel, run: null };
       // a plain Enter on the app ⌘⌫ armed ignores it, and stays armed until the app leaves the list: a quick extra Enter
       // only sends the ignore again (the list keeps one copy), it never launches the app just ignored. An armed ignore
       // whose row moved only disarms: the user meant to ignore, not to launch what took its place. ⌘Enter reveals.

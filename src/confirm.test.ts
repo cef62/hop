@@ -221,7 +221,11 @@ test("⌘⌫ arms only an app; the second plain Enter ignores it and launches no
 
 test("an ignore never fires on a held Enter, ⌘Enter, ⌘N, a click, another key, or once the list or query moved", () => {
   const s: State = { armed: ignoring, sel: 3 };
-  expect(go(s, { ...enter, repeat: true }, row)).toEqual({ armed: null, sel: 3, run: null });
+  // a held Enter neither ignores nor disarms: after ⌘⌫ ↵ held, the next press must not launch the app just ignored
+  const held = go(s, { ...enter, repeat: true }, row);
+  expect(held).toEqual({ armed: ignoring, sel: 3, run: null });
+  expect(go(held, enter, row).run).toBeNull();
+  expect(go({ armed: ignoring, sel: 3 }, { ...enter, repeat: true }, row, "saf")).toEqual({ armed: null, sel: 3, run: null }); // not live: disarms
   expect(go(s, { ...enter, meta: true }, row)).toEqual({ armed: null, sel: 3, run: 3 }); // ⌘Enter reveals as usual
   for (const ev of [{ type: "nth", i: 3 }, { type: "click", i: 3 }] as const) expect(go(s, ev, row)).toEqual({ armed: null, sel: 3, run: 3 });
   for (const type of ["key", "pointer", "query", "hidden"] as const) expect(go(s, { type }, row).ignore).toBeUndefined();
