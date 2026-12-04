@@ -65,8 +65,11 @@ export function SettingsPage({ initial = null }: { initial?: View | null }) {
       .finally(() => (setChecking(false), reload()));
   };
 
+  // and again on focus: ⌘⌫ in the palette may have changed the ignore list while this window stayed open
   useEffect(() => {
     reload();
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
   }, []);
   // focus inside the page once it shows: with the focus on the web view itself, VoiceOver announces "HTML content"
   // and waits for VO-Shift-Down instead of reading the window

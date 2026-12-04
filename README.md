@@ -20,7 +20,7 @@ hop has no Dock icon: press **⌥Space** (the default hotkey) or click its menu-
   open often rank higher, and hop learns which result you pick for what you type: pick the second result for `me` and
   it comes first the next time you type `me`, `mee` or `meet`. With nothing typed, the palette lists the apps you use most. **↑↓** select, **Enter** opens,
   **⌘Enter** reveals the app in Finder. **⌘1**–**⌘9** open the Nth result directly (hold **⌘** to see the
-  numbers).
+  numbers). **⌘⌫** then **Enter** adds the selected app to the ignore list (Settings › Ignored apps undoes it).
 - System Settings sections: type a section's name, such as `privacy` or `storage`, and **Enter** opens System
   Settings on it (Privacy & Security, General › Storage). Sections match by their name in each of your Mac's
   languages and in English, carry a "System Settings" tag, and rank with the apps.

@@ -18,7 +18,7 @@ mod whatsnew;
 
 /// What each window may invoke: the palette (`main`), Settings and What's new. Only `open_whatsnew` is shared (the
 /// palette's pill and Settings' "What's new…").
-const MAIN_COMMANDS: &[&str] = &["hide_palette", "card_frame", "perf_mark", "list_apps", "frecency", "picks", "run", "copy_text", "calc_history", "open_settings", "open_whatsnew"];
+const MAIN_COMMANDS: &[&str] = &["hide_palette", "card_frame", "perf_mark", "list_apps", "frecency", "picks", "run", "copy_text", "calc_history", "ignore_app", "open_settings", "open_whatsnew"];
 const SETTINGS_COMMANDS: &[&str] = &["get_settings", "set_settings", "pick_path", "set_login", "close_settings", "check_update", "open_whatsnew"];
 const WHATSNEW_COMMANDS: &[&str] = &["whatsnew_info", "whatsnew_install", "whatsnew_close"];
 
@@ -138,6 +138,7 @@ pub fn run() {
             clipboard::copy_text,
             settings::get_settings,
             settings::set_settings,
+            settings::ignore_app,
             settings::pick_path,
             settings::open_settings,
             settings::close_settings,
@@ -184,6 +185,7 @@ mod tests {
         assert!(!allowed("", "launch") && !allowed("whatsnew", "get_settings") && !allowed("main", "unknown"));
         assert!(allowed("main", "copy_text") && !allowed("settings", "copy_text") && !allowed("whatsnew", "copy_text"));
         assert!(allowed("main", "calc_history") && !allowed("settings", "calc_history") && !allowed("whatsnew", "calc_history"));
+        assert!(allowed("main", "ignore_app") && !allowed("settings", "ignore_app") && !allowed("whatsnew", "ignore_app"));
         assert!(allowed("main", "picks") && !allowed("settings", "picks") && !allowed("whatsnew", "picks"));
         assert!(allowed("main", "run") && !allowed("main", "launch") && !allowed("settings", "run") && !allowed("whatsnew", "run"));
         assert!(!allowed("main", "check_update") && !allowed("main", "whatsnew_install") && !allowed("settings", "whatsnew_install"));

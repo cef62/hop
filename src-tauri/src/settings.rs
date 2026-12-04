@@ -259,6 +259,28 @@ static SAVING: Mutex<()> = Mutex::new(());
 #[tauri::command(async)]
 pub fn set_settings(app: AppHandle, patch: Value) -> Result<View, String> {
     let _one = SAVING.lock().unwrap();
+    apply(app, patch)
+}
+
+/// Adds the app at `path` to the ignore list (⌘⌫ in the palette). Read and written under the same save lock, so an
+/// edit from the Settings window cannot land between them and be lost.
+#[tauri::command(async)]
+pub fn ignore_app(app: AppHandle, path: String) -> Result<(), String> {
+    let _one = SAVING.lock().unwrap();
+    let list = with_ignored(current(&app).ignored_apps, path);
+    apply(app, serde_json::json!({ "ignoredApps": list })).map(|_| ())
+}
+
+/// `list` with `path` appended, unless it is already there.
+fn with_ignored(mut list: Vec<String>, path: String) -> Vec<String> {
+    if !list.contains(&path) {
+        list.push(path);
+    }
+    list
+}
+
+/// `set_settings` with `SAVING` held by the caller.
+fn apply(app: AppHandle, patch: Value) -> Result<View, String> {
     let old = current(&app);
     let (new, bad) = merge(&old, &patch);
     if !bad.is_empty() {
@@ -376,6 +398,15 @@ mod tests {
     use serde_json::json;
 
     /// Defaults for a file hop must not treat as a first run (corrupt or unreadable): start at login is left alone.
+    #[test]
+    fn ignoring_an_app_appends_it_once() {
+        let list = with_ignored(vec![], "/Applications/Music.app".into());
+        assert_eq!(list, ["/Applications/Music.app"]);
+        assert_eq!(with_ignored(list.clone(), "/Applications/Music.app".into()), list);
+        // the result goes through merge's checks like any Settings save: a relative path is refused
+        assert_eq!(merge(&hands_off(), &json!({"ignoredApps": with_ignored(list, "Music.app".into())})).1, ["ignoredApps"]);
+    }
+
     fn hands_off() -> Settings {
         Settings { login_applied: true, ..Settings::default() }
     }

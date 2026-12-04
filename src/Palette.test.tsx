@@ -97,7 +97,7 @@ test("a calculator result is row 0: it copies, the apps follow it, and ⌘N and 
   expect(command(rows.length + 1, one, rows, false, "2+3*4")).toBeNull();
   // the footer names the selected row's Enter action
   expect(first).toContain('<span class="keys" aria-hidden="true">↵ copy · ⌘1–9 open · esc close</span>');
-  expect(second).toContain('<span class="keys" aria-hidden="true">↵ open · ⌘↵ reveal in Finder · ⌘1–9 open · esc close</span>');
+  expect(second).toContain('<span class="keys" aria-hidden="true">↵ open · ⌘↵ reveal in Finder · ⌘⌫ ignore · ⌘1–9 open · esc close</span>');
 });
 
 test("a result shows the list even when no app matches", () => {
@@ -251,6 +251,9 @@ test("history row keys are apart from item ids", () => {
 
 test("the footer names the selected row's keys", () => {
   expect(footer(undefined, null)).toContain("↵ open");
+  const safari = { kind: "app" as const, id: "/Applications/Safari.app", name: "Safari", altNames: [] };
+  expect(footer(safari, safari.id, "saf", true)).toBe("↵ confirm · esc close");
+  expect(footer(safari, null, "saf", true)).toContain("⌘⌫ ignore");
   expect(footer(answer("1"), null)).toBe("↵ copy · ⌘1–9 open · esc close");
   const past: Lead = { kind: "history", expr: "1+1", result: "2" };
   expect(footer(past, null, "=")).toBe("↵ edit · ⌘↵ insert · ⌘1–9 pick · esc close");
