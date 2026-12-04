@@ -112,7 +112,15 @@ test("⌘⌫ then Enter ignores the selected app instead of opening it", async (
   expect(host.querySelector(".status")!.textContent).toBe("Press Enter again to ignore Safari");
   await down("Enter");
   expect(called("ignore_app")).toEqual([["ignore_app", { path: "/Applications/Safari.app" }]]);
+  await down("Enter"); // before the rescan lands: ignores again, never launches it
+  expect(called("ignore_app")).toHaveLength(2);
   expect(runs()).toEqual([]);
+  // the rescan drops it: the next Enter only disarms, then the new top row opens
+  await emit("apps-changed", { generation: 2, items: [...items.filter((i) => i.name !== "Safari"), app("Safari Tech")] });
+  await down("Enter");
+  expect(runs()).toEqual([]);
+  await down("Enter");
+  expect(runs()).toEqual([["run", { id: "/Applications/Safari Tech.app", reveal: false, query: "saf" }]]);
   // a refused save shows its reason
   bridge.replies.ignore_app = new Error("Could not save the settings");
   await down("Backspace", { metaKey: true });

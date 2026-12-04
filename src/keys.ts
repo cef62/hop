@@ -1,6 +1,6 @@
 import type { Event } from "./confirm";
 
-type Key = { key: string; code: string; shiftKey: boolean; isComposing: boolean; keyCode: number; metaKey: boolean; repeat: boolean; preventDefault(): void };
+type Key = { key: string; code: string; shiftKey: boolean; altKey?: boolean; ctrlKey?: boolean; isComposing: boolean; keyCode: number; metaKey: boolean; repeat: boolean; preventDefault(): void };
 
 export type Actions = {
   hide(): void;
@@ -16,7 +16,7 @@ const MODIFIERS = ["Meta", "Shift", "Control", "Alt", "CapsLock"];
 
 /** The palette's window-level keys. On `window`, not the input: after a Tab the input would never see Esc. */
 export function paletteKey(e: Key, a: Actions) {
-  const ignore = e.metaKey && e.key === "Backspace";
+  const ignore = e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.key === "Backspace";
   if (e.key !== "Enter" && !ignore && !MODIFIERS.includes(e.key)) a.send({ type: "key" }); // only a second Enter confirms
   if (e.key === "Tab") e.preventDefault(); // the input is the only focus target; leaving it strands typing
   // While composing (IME), Esc cancels the composition, Enter commits it and the arrows pick a candidate: none of them

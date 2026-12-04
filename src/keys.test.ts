@@ -137,5 +137,9 @@ test("⌘⌫ arms the selected app for the ignore list instead of clearing the l
   expect(plain.preventDefault).not.toHaveBeenCalled();
   expect(sent(a, "ignore")).toHaveLength(1);
   paletteKey(ev("Backspace", true, 0, true), a); // composing: the IME's
+  // ⌘⇧⌫, ⌘⌥⌫, ⌃⌘⌫ are other chords
+  paletteKey(ev("Backspace", false, 0, true, "", true), a);
+  paletteKey({ ...ev("Backspace", false, 0, true), altKey: true }, a);
+  paletteKey({ ...ev("Backspace", false, 0, true), ctrlKey: true }, a);
   expect(sent(a, "ignore")).toHaveLength(1);
 });

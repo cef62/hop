@@ -213,7 +213,8 @@ const ignoring = { id: app.id, q: "re", ignore: true as const };
 test("⌘⌫ arms only an app; the second plain Enter ignores it and launches nothing", () => {
   expect(go(idle(3), { type: "ignore" }, row)).toEqual({ armed: ignoring, sel: 3, run: null });
   expect(alive({ armed: ignoring, sel: 3 }, row)).toBe(app.id);
-  expect(go({ armed: ignoring, sel: 3 }, enter, row)).toEqual({ armed: null, sel: 3, run: null, ignore: 3 });
+  // it stays armed: an extra Enter before the app leaves the list only ignores it again, never launches it
+  expect(go({ armed: ignoring, sel: 3 }, enter, row)).toEqual({ armed: ignoring, sel: 3, run: null, ignore: 3 });
   // the answer, a command (even an armed one), past the end: nothing to ignore, and it disarms
   for (const s of [idle(0), idle(2), armedAt1, idle(9)]) expect(go(s, { type: "ignore" }, row)).toEqual({ armed: null, sel: s.sel, run: null });
 });
@@ -224,9 +225,8 @@ test("an ignore never fires on a held Enter, ⌘Enter, ⌘N, a click, another ke
   expect(go(s, { ...enter, meta: true }, row)).toEqual({ armed: null, sel: 3, run: 3 }); // ⌘Enter reveals as usual
   for (const ev of [{ type: "nth", i: 3 }, { type: "click", i: 3 }] as const) expect(go(s, ev, row)).toEqual({ armed: null, sel: 3, run: 3 });
   for (const type of ["key", "pointer", "query", "hidden"] as const) expect(go(s, { type }, row).ignore).toBeUndefined();
-  // the query changed without an event: Enter opens the app
-  expect(go(s, enter, row, "saf")).toEqual({ armed: null, sel: 3, run: 3 });
-  // another app took the row: Enter opens it, nothing is ignored
+  // the query changed without an event, or another app (or the next one, once ignored) took the row: Enter only disarms
+  expect(go(s, enter, row, "saf")).toEqual({ armed: null, sel: 3, run: null });
   const other: Item = { ...app, id: "/Applications/Mail.app", name: "Mail" };
-  expect(go(s, enter, (i) => [answer, restart, lock, other][i])).toEqual({ armed: null, sel: 3, run: 3 });
+  expect(go(s, enter, (i) => [answer, restart, lock, other][i])).toEqual({ armed: null, sel: 3, run: null });
 });
